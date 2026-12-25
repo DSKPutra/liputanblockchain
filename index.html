@@ -42,4 +42,109 @@ footer{border-top:1px solid var(--line);padding:34px 0;color:var(--muted);font-s
 <footer><div class="wrap"><strong>Liputan Blockchain</strong><br>© 2026 Made by Dea Saka Kurnia Putra. All rights reserved. Dilarang menyalin, mendistribusikan, memodifikasi, dan melakukan Reverse Engineering atas situs ini tanpa izin tertulis.</div></footer>
 <script>
 const q=document.getElementById('q');q&&q.addEventListener('input',()=>{const v=q.value.toLowerCase();document.querySelectorAll('.card').forEach(c=>c.classList.toggle('hidden',!c.textContent.toLowerCase().includes(v)))});
-</script></body></html>
+</script><!-- GOOGLE-LOGIN-DEA:start -->
+<div id="google-login-dea" aria-label="Login Google">
+<style>
+#google-login-dea{position:fixed;top:12px;right:12px;z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#google-login-dea .gld-pill{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.94);color:#202124;border:1px solid rgba(60,64,67,.25);border-radius:999px;padding:6px 8px 6px 12px;box-shadow:0 2px 10px rgba(0,0,0,.18);backdrop-filter:blur(6px);max-width:min(92vw,360px)}
+#google-login-dea button{font:inherit;font-size:14px;font-weight:600;color:#202124;background:transparent;border:0;border-radius:999px;padding:4px 8px;cursor:pointer}
+#google-login-dea button:hover{background:rgba(60,64,67,.08)}
+#google-login-dea img{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:0 0 auto}
+#google-login-dea .gld-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#google-login-dea .gld-msg{max-width:min(92vw,340px);background:rgba(255,255,255,.97);color:#202124;border:1px solid rgba(60,64,67,.25);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+#google-login-dea .gld-note{font-size:11px;font-weight:400;color:#5f6368}
+</style>
+</div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+(function(){
+  "use strict";
+  /* GOOGLE-LOGIN-DEA: sesi hanya lokal client-side (localStorage), bukan verifikasi server. */
+  var GOOGLE_CLIENT_ID = "GANTI_DENGAN_GOOGLE_CLIENT_ID";
+  var GOOGLE_LOGIN_DOMAIN = "liputanblockchain.vercel.app";
+  var STORAGE_KEY = "google-login-dea:liputanblockchain";
+  var root = document.getElementById("google-login-dea");
+  if (!root) return;
+  var style = root.querySelector("style");
+  function reset(){ root.textContent = ""; if (style) root.appendChild(style); }
+  function el(tag, cls, text){ var n=document.createElement(tag); if(cls)n.className=cls; if(text!=null)n.textContent=text; return n; }
+  function loadSession(){
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      var s = JSON.parse(raw);
+      if (!s || !s.exp || s.exp * 1000 <= Date.now()) { localStorage.removeItem(STORAGE_KEY); return null; }
+      return s;
+    } catch(e) { try{localStorage.removeItem(STORAGE_KEY);}catch(_){} return null; }
+  }
+  function renderSession(s){
+    reset();
+    var pill = el("div","gld-pill");
+    if (s.picture && /^https:\/\//.test(s.picture)) { var img=el("img"); img.src=s.picture; img.alt=""; img.referrerPolicy="no-referrer"; pill.appendChild(img); }
+    var label = el("span","gld-name", s.name || s.email || "Pengguna Google");
+    label.title = (s.email || "") + " (sesi lokal client-side saja)";
+    pill.appendChild(label);
+    var out = el("button",null,"Keluar"); out.type="button";
+    out.addEventListener("click",function(){
+      try{localStorage.removeItem(STORAGE_KEY);}catch(e){}
+      if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect();
+      renderLogin();
+    });
+    pill.appendChild(out);
+    root.appendChild(pill);
+  }
+  function decodeJwtPayload(token){
+    var part = String(token).split(".")[1];
+    if (!part) throw new Error("token tidak valid");
+    part = part.replace(/-/g,"+").replace(/_/g,"/");
+    while (part.length % 4) part += "=";
+    var bin = atob(part), bytes = new Uint8Array(bin.length);
+    for (var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  function onCredential(resp){
+    try {
+      var p = decodeJwtPayload(resp && resp.credential);
+      if (!p.exp || p.exp * 1000 <= Date.now()) throw new Error("sesi kedaluwarsa");
+      var s = {name:p.name||"", email:p.email||"", picture:p.picture||"", exp:p.exp};
+      try{localStorage.setItem(STORAGE_KEY, JSON.stringify(s));}catch(e){}
+      renderSession(s);
+    } catch(e) {
+      renderLogin();
+      showMsg("Login Google gagal: kredensial tidak dapat dibaca atau sudah kedaluwarsa.");
+    }
+  }
+  function showMsg(text){
+    var old = root.querySelector(".gld-msg"); if (old) old.remove();
+    root.appendChild(el("div","gld-msg",text));
+  }
+  function renderLogin(){
+    reset();
+    if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID === "GANTI_DENGAN_GOOGLE_CLIENT_ID") {
+      var pill = el("div","gld-pill");
+      var btn = el("button",null,"Login Google"); btn.type="button";
+      btn.addEventListener("click",function(){
+        showMsg("Login Google belum aktif di domain ini: Client ID OAuth untuk " + GOOGLE_LOGIN_DOMAIN + " belum dikonfigurasi.");
+      });
+      pill.appendChild(btn); root.appendChild(pill);
+      return;
+    }
+    var target = el("div"); root.appendChild(target);
+    var tries = 0;
+    (function waitGis(){
+      if (window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID, callback:onCredential});
+        google.accounts.id.renderButton(target,{theme:"outline",size:"large",shape:"pill",text:"signin_with",locale:"id"});
+      } else if (++tries <= 100) {
+        setTimeout(waitGis,100);
+      } else {
+        showMsg("Login Google belum dapat dimuat. Periksa koneksi lalu muat ulang halaman.");
+      }
+    })();
+  }
+  var session = loadSession();
+  if (session) renderSession(session); else renderLogin();
+})();
+</script>
+<!-- GOOGLE-LOGIN-DEA:end -->
+</body></html>
